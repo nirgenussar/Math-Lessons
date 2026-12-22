@@ -129,6 +129,14 @@ input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border
 #tip .th{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#tip .th b{font-size:18px}
 #tip .bxr{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0}#tip .bxq{font-weight:700}#tip .bxf svg{width:150px;height:auto;float:left;margin:0 0 4px 8px}#tip .bxr::after{content:'';display:block;clear:both}#tip .bxa{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}#tip .bxw{color:#c0392b}#tip .bxc{color:#1e8449}
 .bugx{cursor:help}.exh{font-size:12px;color:var(--acc,#2e6f8e);font-weight:400;margin-inline-start:6px}
+.pvl{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:12px}
+.pvq{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.pvh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.pvh b{font-size:16px;min-width:22px}
+.pvt{font-size:12px;border-radius:999px;padding:1px 8px;background:var(--panel)}.pvt.bug{background:var(--shaky);color:var(--ink)}.pvt.foc{background:var(--slow);color:var(--ink)}
+.pvr{font-size:12px;font-weight:700;margin-inline-start:auto}.pvr.y{color:var(--good)}.pvr.n{color:var(--red)}
+.pvtx{font-size:20px;font-weight:700;margin:4px 0 8px}.pvfig .gfig{width:200px;height:auto}
+.pvo{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pvo div{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:18px;font-weight:700}
+.pvo div small{display:block;font-size:11px;font-weight:500}.pvo .ok{background:var(--ok);border-color:transparent}.pvo .trap{background:light-dark(#fdebd9,#3d2a17)}
 #tip .sc{border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700}
 .qs{display:flex;flex-wrap:wrap;gap:4px}
 .qq{direction:ltr;unicode-bidi:isolate;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px;color:var(--mute)}
@@ -666,8 +674,14 @@ function skin(th){const t=TH(th);return`--tbg:${t.bg};--tcard:${t.card};--tink:$
 function shell(th,inner){root.innerHTML=`<div class="kid band" style="${skin(th)}"><div class="kbox" id="bx">${inner}</div></div>`;return document.getElementById('bx')}
 
 // אפליקציית תלמיד: שאלות אמריקאיות. בתרגול: טעות 1 = עידוד, טעות 2 = רמז מותאם, טעות 3 = התשובה
+// ===== פיזור מקום התשובה הנכונה: בכל רצף של 4 שאלות כל משבצת פעם אחת, ולעולם לא אותה משבצת פעמיים ברצף =====
+function moveAns(q,slot){if(!q.options||q.options.length<2)return q;const o=q.options.slice(),k=o.indexOf(String(q.answer));if(k<0||k===slot)return q;[o[k],o[slot]]=[o[slot],o[k]];return{...q,options:o}}
+function balanceSlots(qs,seed){const r=rng('sl'+(seed||'')+qs.map(q=>q.id).join('|'));let bag=[],prev=-1;
+  return qs.map(q=>{if(!q.options||q.options.length!==4||q.options.indexOf(String(q.answer))<0)return q;
+    if(!bag.length)bag=shuffle([0,1,2,3],r);let j=bag.findIndex(x=>x!==prev);if(j<0){bag=shuffle([0,1,2,3],r);j=bag.findIndex(x=>x!==prev)}
+    const slot=bag.splice(j,1)[0];prev=slot;return moveAns(q,slot)})}
 function quiz(o){
-  let i=0,t0=0,t1=0,log=[],queue=o.questions.slice(),streak=0,tries=0,first=null;
+  let i=0,t0=0,t1=0,log=[],queue=balanceSlots(o.questions.slice()),streak=0,tries=0,first=null;
   const bx=shell(o.th,''),PR=o.g==='f'?PRAISE_F:PRAISE_M;
   function show(){
     if(i>=queue.length)return o.done(log);
@@ -700,7 +714,7 @@ function quiz(o){
     if(ok){if(firstOk)streak++;btn.classList.add('right','pop');fb.className='kfb y';fb.textContent=tries>1?`${PR[Math.floor(Math.random()*PR.length)]} ${o.g==='f'?'הצלחת':'הצלחת'} בניסיון ה-${tries===2?'שני':'שלישי'}.`:PR[Math.floor(Math.random()*PR.length)]}
     else if(!o.retry){streak=0;btn.classList.add('wrong');fb.className='kfb enc';fb.textContent=nextEnc(o.g,o.name)}
     else{streak=0;btn.classList.add('wrong');fb.className='kfb n';fb.innerHTML=`התשובה הנכונה: ${M(String(q.answer))} · נחזור על זה בסוף`}
-    if(o.retry&&!firstOk&&!q.again)queue.push({...q,id:q.id+'-again',again:true,open:false,options:shuffle(q.options,Math.random)});
+    if(o.retry&&!firstOk&&!q.again){const k=q.options.indexOf(String(q.answer)),sl=shuffle([0,1,2,3].filter(x=>x!==k),Math.random)[0];queue.push(moveAns({...q,id:q.id+'-again',again:true,open:false,options:shuffle(q.options,Math.random)},sl))};
     i++;setTimeout(show,ok?(o.feedback?(tries>1?1300:700):350):(o.feedback?2600:1300));
   }
   show();
@@ -719,7 +733,7 @@ function student(tables,sim,session,cls){
   let seq=0,ST={stage:1,diag:[],path:null,prac:[],n:0};
   const report=(force)=>{if(!session||!endpoint)return;if(!force&&++ST.n%4)return;
     send({kind:'status',session,cls:cls||'',tp:tables.tp,seq:++seq,student_id:ST.id,name:ST.name,av:ST.av,th:ST.th,g:ST.g,tables,stage:ST.stage,check:ST.check||0,plan:ST.plan||null,diag:ST.diag,path:ST.path,prac:ST.prac,updated:Date.now()})};
-  if(sim){const s=simulate(tables).find(x=>x.id===sim);if(!s)return teacher(tables);return practice(s.name,s.id,s.an,s.path,true,s.av,s.th,FEMALE.has(s.name)?'f':'m')}
+  if(sim){const s=simulate(tables).find(x=>x.id===sim);if(!s)return teacher(tables);return simPreview(s,tables,F)}
   let pref={};try{pref=JSON.parse(localStorage.getItem('kid')||'{}')}catch(e){}
   let av=pref.av||AV[0].id,th=pref.th||THEMES[0].id,g=pref.g||'';
   function setup(){
@@ -840,6 +854,25 @@ function bugTips(R,F,tables){let tip=document.getElementById('tip');if(!tip){tip
   const open=el=>{tip.innerHTML=bugTipHTML(R,F,el.dataset.bug,el.dataset.who||'');tip.hidden=false;place(el)},close=()=>{tip.hidden=true};
   document.querySelectorAll('.bugx').forEach(el=>{el.addEventListener('mouseenter',()=>open(el));el.addEventListener('mouseleave',close);el.addEventListener('focus',()=>open(el));el.addEventListener('blur',close);el.addEventListener('click',e=>{e.stopPropagation();open(el)})});
   if(!scrollBound){scrollBound=true;addEventListener('scroll',()=>{tipOpen=null;const t=document.getElementById('tip');if(t)t.hidden=true},{passive:true})}}
+// ===== מסך מורה: צפייה בתרגול של תלמיד (קריאה בלבד, בלי אפשרות לענות) =====
+function simPreview(s,tables,F){const Q=balanceSlots(s.path.questions.slice()),fem=FEMALE.has(s.name);
+  const tag=q=>q.probe?`<span class="pvt bug">דפוס טעות: ${esc(BUGS[q.probe]?BUGS[q.probe].he:q.probe)}</span>`:q.mix?'<span class="pvt">מעורב</span>':q.type==='extension'?'<span class="pvt">הרחבה</span>':q.key?`<span class="pvt foc">חיזוק: ${M(fx(F.find(f=>f.key===q.key)||{sh:q.key}))}</span>`:'';
+  const res=j=>{const x=s.prows[j];if(!x)return'';return x.correct?'<span class="pvr y">נכון בניסיון הראשון</span>':`<span class="pvr n">${x.tries>=3?(fem?'לא הצליחה':'לא הצליח')+' גם אחרי רמז':(fem?'הצליחה':'הצליח')+' אחרי '+(x.tries===2?'עידוד':'רמז')}</span>`};
+  const card=(q,j)=>{const W=q.why||{};return`<div class="pvq"><div class="pvh"><b>${j+1}</b>${tag(q)}${q.open?'<span class="pvt">שאלה פתוחה (התלמיד כותב תשובה)</span>':''}${res(j)}</div>
+    ${q.fig?`<div class="pvfig">${q.fig}</div>`:''}<div class="pvtx">${M(q.text)}</div>
+    ${q.options?`<div class="pvo">${q.options.map(v=>{const ok=v===String(q.answer);return`<div class="${ok?'ok':W[v]?'trap':''}"><span>${M(v)}</span>${ok?'<small>✓ התשובה הנכונה</small>':W[v]?`<small>מלכודת: ${esc(BUGS[W[v]]?BUGS[W[v]].he:W[v])}</small>`:''}</div>`}).join('')}</div>`:''}</div>`};
+  root.innerHTML=`<section class="band"><div class="wrap">
+    <span class="tab">צפייה בתרגול · הדמיה</span>
+    <h1><span class="tn">${avatar(s.av,48)} ${esc(s.name)}</span></h1>
+    <p class="mute">${esc(title(tables))} · בבדיקה ${s.an.correct}/${s.an.total} · ${Q.length} תרגילים בתרגול האישי. זה מסך צפייה בלבד: כך ${fem?'היא רואה':'הוא רואה'} את התרגילים, כולל סדר התשובות.</p>
+    <div class="chips">${s.path.mode==='extension'?'<span class="chip ext">הרחבה</span>':s.path.focus.map(f=>`<span class="chip">${M(fx(f))}</span>`).join('')}</div>
+    ${s.path.notes.length?`<p class="small">${s.path.notes.map(M).join(' ')}</p>`:''}
+    <nav><a class="btn" href="#t-${enc(tables)}">חזרה למסך המורה</a><a class="btn" href="#simreport-${enc(tables)}">דוח סיום שיעור</a></nav>
+  </div></section>
+  <section class="band panel"><div class="wrap"><h2>התרגול האישי</h2><p class="small mute">ירוק: התשובה הנכונה. כתום: מסיח שבנוי על טעות נפוצה. בתג שליד כל תרגיל: מה ${fem?'התלמידה עשתה':'התלמיד עשה'} בהדמיה.</p>
+    <div class="pvl">${Q.map(card).join('')}</div></div></section>
+  <section class="band"><div class="wrap"><h2>הבדיקה</h2><div class="pvl">${s.rows.map((x,j)=>`<div class="pvq"><div class="pvh"><b>${j+1}</b>${x.correct?'<span class="pvr y">נכון</span>':`<span class="pvr n">${FEMALE.has(s.name)?'ענתה':'ענה'} ${M(String(x.given))}${x.bug&&BUGS[x.bug]?' · '+esc(BUGS[x.bug].he):''}</span>`}</div>${x.fp&&({figAngle,figLine,figTri})[x.fp[0]]?`<div class="pvfig">${({figAngle,figLine,figTri})[x.fp[0]](...x.fp.slice(1))}</div>`:''}<div class="pvtx">${M(x.question)}</div><p class="small">התשובה הנכונה: ${M(String(x.answer))}</p></div>`).join('')}</div></div></section>`;
+  scrollTo(0,0)}
 function reportView(o){ // o: {tables,records,history,cls,session,sim}
   const F=factsOf(o.tables),R=o.records.filter(r=>r.diag.length),S=R.map(r=>({r,s:sumRec(r,F)}));
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
