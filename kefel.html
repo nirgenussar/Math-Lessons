@@ -1,6 +1,4 @@
-<!doctype html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body style="margin:0">
-<title>לוח הכפל – מערכת מותאמת</title>
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body style="margin:0"><title>לוח הכפל – מערכת מותאמת</title>
 <meta name="claude:search" content="Adaptive multiplication-table practice system for a classroom. The teacher picks which tables to check (any of 2 to 9), the system builds a diagnostic quiz, finds each student's weak facts and builds a personal practice set: 80% on their weak facts, 20% mixed. Includes a teacher heatmap, work groups and a simulation of 30 students. Hebrew, right to left.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -129,6 +127,8 @@ input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border
 .legend span{display:flex;align-items:center;gap:8px}.legend i{width:18px;height:18px;border-radius:4px;flex:none}
 #tip{position:fixed;z-index:20;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);direction:rtl;font:14px/1.5 Rubik,"Segoe UI",Arial,sans-serif;max-height:70vh;overflow:auto}
 #tip .th{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#tip .th b{font-size:18px}
+#tip .bxr{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0}#tip .bxq{font-weight:700}#tip .bxf svg{width:150px;height:auto;float:left;margin:0 0 4px 8px}#tip .bxr::after{content:'';display:block;clear:both}#tip .bxa{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}#tip .bxw{color:#c0392b}#tip .bxc{color:#1e8449}
+.bugx{cursor:help}.exh{font-size:12px;color:var(--acc,#2e6f8e);font-weight:400;margin-inline-start:6px}
 #tip .sc{border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700}
 .qs{display:flex;flex-wrap:wrap;gap:4px}
 .qq{direction:ltr;unicode-bidi:isolate;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px;color:var(--mute)}
@@ -346,7 +346,7 @@ function simulate0(tables,L){
       const W=q.why||{},sbOpt=sb&&Object.keys(W).find(o=>W[o]===sb);
       if(sbOpt&&ra()<.6){ok=false;given=sbOpt;sec+=2}
       else if(ra()<pw){ok=false;const tg=Object.keys(W);given=tg.length&&ra()<.6?pick(tg,ra):pick(q.options.filter(o=>o!==q.answer),ra)}
-      rows.push({qid:q.id,key:q.key,type:q.type,question:q.text,answer:q.answer,given,correct:ok,seconds:Math.round(sec*10)/10,bug:ok?null:(W[given]||null)});
+      rows.push({qid:q.id,key:q.key,type:q.type,question:q.text,answer:q.answer,fp:q.fp||null,given,correct:ok,seconds:Math.round(sec*10)/10,bug:ok?null:(W[given]||null)});
     }
     const an=analyze(rows,F),path=buildPath(id,an,F,tables),found=new Set(an.targets.map(f=>f.key));
     // התרגול עצמו: על עובדה חלשה מצליחים פחות, ומשתפרים לאורך התרגול
@@ -743,7 +743,7 @@ function student(tables,sim,session,cls){
     if(cls&&endpoint){try{const j=await (await fetch(endpoint+'?cls='+encodeURIComponent(cls)+'&plan='+encodeURIComponent(name)+'&tp='+tables.tp)).json();
       if(j.plan&&((j.plan.units||[]).length||(j.plan.bugs||[]).length||(j.plan.review||[]).length)){dq=planCheck(tables,id,j.plan);label='בדיקה חוזרת';ST.check=1;ST.plan=j.plan}}catch(e){}}
     if(!dq)dq=diagnostic(tables,id);
-    Object.assign(ST,{id,name,av,th,g});ST.diag=dq.map(q=>({k:q.key,ty:q.type,t:q.text,g:null,c:null,s:null,b:null,pb:q.probe||null,rv:q.review||0}));report(true);
+    Object.assign(ST,{id,name,av,th,g});ST.diag=dq.map(q=>({k:q.key,ty:q.type,t:q.text,a:q.answer,fp:q.fp||null,g:null,c:null,s:null,b:null,pb:q.probe||null,rv:q.review||0}));report(true);
     quiz({name,av,th,g,label,questions:dq,onAnswer:log=>{const x=log[log.length-1],d=ST.diag[log.length-1];d.g=x.given;d.c=x.correct;d.s=x.seconds;d.b=x.bug;report(false)},done:rows=>{
       const an=analyze(rows,F),path=buildPath(id,an,F,tables);
       ST.stage=2;ST.path={mode:path.mode,notes:path.notes,focus:path.focus.map(f=>f.key),q:path.questions.map(q=>({t:q.text,ty:q.type,k:q.key,mix:!!q.mix,b:q.probe||null,o:q.open?1:0}))};report(true);
@@ -759,7 +759,7 @@ function student(tables,sim,session,cls){
       <div class="chips">${path.mode==='extension'?'<span class="kchip">אתגר</span>':path.focus.map(f=>`<span class="kchip">${M(fx(f))}</span>`).join('')}</div>
       ${path.notes.length&&isSim?`<p class="small">${path.notes.map(M).join(' ')}</p>`:''}
       <p>${path.questions.length} שאלות. אם טועים, אפשר לנסות שוב, ויש גם רמזים.</p><button class="kgo" id="go">מתחילים</button>`);
-    document.getElementById('go').onclick=()=>quiz({name,av,th,g,label:'תרגול',questions:path.questions,retry:true,feedback:true,onAnswer:log=>{if(isSim||log.length>path.questions.length)return;const x=log[log.length-1];ST.prac.push({c:x.correct,s:x.seconds,t:x.tries,ok:x.solved,b:x.bug,pb:x.probe});report(false)},done:log=>{
+    document.getElementById('go').onclick=()=>quiz({name,av,th,g,label:'תרגול',questions:path.questions,retry:true,feedback:true,onAnswer:log=>{if(isSim||log.length>path.questions.length)return;const x=log[log.length-1];ST.prac.push({c:x.correct,s:x.seconds,t:x.tries,ok:x.solved,b:x.bug,pb:x.probe,g:x.given,q:x.question,a:x.answer,fp:(path.questions[log.length-1]||{}).fp||null});report(false)},done:log=>{
       if(!isSim){ST.stage=4;report(true)}
       const by={};log.forEach(x=>{if(!x.key||x.mix)return;(by[x.key]||=[0,0]);by[x.key][1]++;if(x.solved)by[x.key][0]++});
       const right=log.filter(x=>x.correct).length;
@@ -775,7 +775,7 @@ function student(tables,sim,session,cls){
 // ===== דוח סיום שיעור, תוכנית לשיעור הבא ומעקב כיתה לאורך זמן =====
 const pct=x=>Math.round(x*100);
 function recFromSim(s,L){return{name:s.name,g:s.g,av:s.av,lesson:'L'+L,when:L,
-  diag:s.rows.map(x=>({k:x.key,c:x.correct,s:x.seconds,ty:x.type,g:x.given,b:x.bug})),focus:s.path.focus.map(f=>f.key),mode:s.path.mode,notes:s.path.notes,
+  diag:s.rows.map(x=>({k:x.key,c:x.correct,s:x.seconds,ty:x.type,g:x.given,b:x.bug,t:x.question,a:x.answer,fp:x.fp||null})),focus:s.path.focus.map(f=>f.key),mode:s.path.mode,notes:s.path.notes,
   pq:s.path.questions.map(q=>({k:q.key,mix:!!q.mix,b:q.probe||null})),prac:s.prows.map(x=>({c:x.correct,s:x.seconds,t:x.tries,ok:x.ok,b:x.bug}))}}
 function recFromSrv(d){const p=d.path||{};return{name:normName(d.name),g:d.g||'m',av:d.av||'',lesson:String(d.session||''),when:+d.updated||0,check:d.check,
   diag:(d.diag||[]).filter(x=>x.c!==null&&x.c!==undefined),focus:p.focus||[],mode:p.mode||'focus',notes:p.notes||[],plan:d.plan||null,pq:(p.q||[]).map(q=>({k:q.k,mix:!!q.mix,b:q.b||null})),prac:d.prac||[],stage:d.stage,tables:d.tp?mk(d.tp,d.tp==='m'?(d.tables||[]).map(Number):(d.tables||[])):null}}
@@ -818,6 +818,28 @@ function sumRec(r,F){
 const histOf=(H,name)=>H.filter(h=>normName(h.name)===normName(name)).sort((a,b)=>a.when-b.when);
 const spark=v=>`<span class="spark">${v.map(x=>`<i style="height:${Math.max(8,x*100)}%" title="${pct(x)}%"></i>`).join('')}</span>`;
 
+const BUG_WHY={"m_add": "התלמיד מזהה את שני המספרים אבל מפעיל את הפעולה המוכרת לו יותר. בדרך כלל הוא עוד לא מבין שכפל הוא \"כמה קבוצות של\".", "m_nb": "התלמיד לא זוכר את העובדה בעל פה ומגיע אליה בספירה בקפיצות (4, 8, 12...). באמצע הוא מאבד מקום, ולכן התשובה רחוקה בדיוק כפולה אחת מהנכונה.", "m_digit": "התלמיד יודע את התשובה \"בראש\" אבל כותב או בוחר אותה בסדר ספרות הפוך. זו בעיה של קריאה וכתיבה של המספר, לא של הכפל.", "m_sub": "בשאלה של גורם חסר או חילוק, התלמיד רואה שני מספרים ומחסיר אותם. הוא עוד לא מקשר בין חילוק לשאלה \"כמה פעמים נכנס\".", "as_carry": "בטור היחידות יוצא 10 או יותר, אבל התלמיד לא מעביר את העשרת לטור העשרות. לכן התוצאה קטנה בדיוק ב-10.", "as_tenunit": "התלמיד מחבר מספר חד-ספרתי לספרת העשרות במקום ליחידות. זה מראה שערך המקום עוד לא מבוסס אצלו.", "as_extra10": "התלמיד מעביר עשרת גם כשאין צורך, מתוך הרגל או כדי \"להיות בטוח\". לכן התוצאה גדולה בדיוק ב-10.", "as_small": "בכל טור התלמיד מחסיר את הספרה הקטנה מהגדולה, בלי קשר לסדר. כך הוא נמנע מפריטה, ומקבל תוצאה גדולה מדי.", "as_noborrow": "התלמיד פורט עשרת ליחידות כמו שצריך, אבל שוכח להקטין ב-1 את ספרת העשרות. לכן התוצאה גדולה בדיוק ב-10.", "as_opswap": "התלמיד לא שם לב לסימן הפעולה, או פותר את הפעולה ההפוכה. כדאי לבקש ממנו להקיף את הסימן לפני שהוא פותר.", "as_missop": "בתרגיל עם מספר חסר (__ + 7 = 15) התלמיד מחבר את שני המספרים הגלויים. הוא לא מבין שצריך את הפעולה ההפוכה.", "fa_addall": "התלמיד מתייחס למונה ולמכנה כאל שני מספרים נפרדים ומחבר כל זוג, למשל [1/2] + [1/3] = [2/5]. הוא עוד לא תופס שהמכנה הוא \"גודל החלק\" ושהוא לא משתנה בחיבור.", "fa_noexpand": "התלמיד יודע שצריך מכנה משותף ומחליף את המכנים, אבל משאיר את המונים כמו שהיו. בפועל הוא משנה את גודל השברים.", "fa_keepden": "התלמיד מחבר רק את המונים ובוחר אחד המכנים, כאילו המכנים שווים. הוא מתעלם מכך שהחלקים בגודל שונה.", "fa_mixwhole": "התלמיד עובד נכון עם חלקי השבר, אבל שוכח את השלמים במספר המעורב, או שומט אותם בהמרה.", "fa_opswap": "התלמיד מחבר במקום לחסר. כדאי לוודא שהוא קורא את סימן הפעולה לפני שהוא מחפש מכנה משותף.", "fm_common": "התלמיד מעביר לכפל את מה שלמד בחיבור שברים ומביא קודם למכנה משותף. בכפל זה מיותר, ובדרך כלל מוביל לטעות או לחישוב מסורבל.", "fm_both": "בכפל שבר במספר שלם התלמיד כופל גם את המונה וגם את המכנה, למשל [2/5] × 3 = [6/15]. התוצאה יוצאת שווה לשבר המקורי.", "fm_addall": "התלמיד רואה שני שברים ומחבר אותם, או מחבר מונים ומכנים, במקום לכפול מונה במונה ומכנה במכנה.", "fm_div": "התלמיד הופך את השבר השני כמו בחילוק. הוא מבלבל בין כללי הכפל לכללי החילוק.", "fm_mixpart": "בכפל מספר מעורב התלמיד כופל רק את חלק השבר ומשאיר את השלם כמו שהוא. הוא לא ממיר לשבר מדומה, או שוכח את חוק הפילוג.", "fd_flipfirst": "התלמיד זוכר ש\"הופכים שבר\", אבל הופך את הראשון במקום את המחלק (השני).", "fd_mul": "התלמיד כופל את השברים כפי שהם ושוכח להפוך את המחלק.", "fd_flipboth": "התלמיד הופך את שני השברים. זה מראה שהוא זוכר את הכלל כנוסחה, בלי להבין מה הוא עושה.", "g_acob": "התלמיד מבלבל בין המילים \"חדה\" ו\"קהה\". הוא לא מקשר אותן לגודל הזווית ביחס ל-90°.", "g_right": "התלמיד מסווג זווית לפי מראה עין, ולכן כל זווית \"כמעט ישרה\" נראית לו ישרה. כדאי להשתמש במספר המעלות, או לבדוק עם פינה של דף.", "g_supp": "התלמיד קורא את המד-זווית מהסקאלה הלא נכונה, ומקבל 180° פחות הזווית האמיתית.", "g_oneacute": "התלמיד רואה זווית חדה ומסיק שהמשולש חד-זווית. הוא לא יודע שהסיווג נקבע לפי הזווית הגדולה, ושבכל משולש יש לפחות שתי זוויות חדות.", "g_mixcat": "התלמיד עונה בשם מסוג הסיווג הלא נכון (למשל \"שווה שוקיים\" כשנשאל על הזוויות). שני סוגי הסיווג עוד לא מופרדים אצלו.", "g_isoeq": "התלמיד מבלבל בין \"שווה שוקיים\" (שתי צלעות שוות) ל\"שווה צלעות\" (שלוש צלעות שוות).", "g_s360": "התלמיד מבלבל בין סכום הזוויות במשולש (180°) לסכום הזוויות במרובע, או לזווית שלמה (360°).", "g_sub1": "כשנתונות שתי זוויות, התלמיד מחסיר מ-180° רק אחת מהן.", "g_comp90": "בזוויות צמודות התלמיד משלים ל-90° במקום ל-180°. הוא מבלבל בין צמודות למשלימות ל-90°.", "g_same": "התלמיד חושב שהזווית הצמודה שווה לזווית הנתונה. כנראה הוא מבלבל עם זוויות קודקודיות."};
+// דוגמאות אמיתיות לכל דפוס טעות (מעבר עכבר בדוח המורה)
+function bugExamples(R,b,who){const out=[];
+  R.forEach(r=>{if(who&&r.name!==who)return;const P=(r.pq||[]);
+    r.diag.forEach(x=>{if(x.b===b&&!x.c&&x.t&&x.g!=null)out.push({n:r.name,f:r.g==='f',t:x.t,g:x.g,a:x.a,fp:x.fp})});
+    (r.prac||[]).forEach(x=>{if(x.b===b&&!x.c&&x.q&&x.g!=null)out.push({n:r.name,f:r.g==='f',t:x.q,g:x.g,a:x.a,fp:x.fp})})});
+  const seen=new Set(),pick=[];[...out.filter((e,i)=>out.findIndex(y=>y.n===e.n)===i),...out].forEach(e=>{const k=e.n+'|'+e.t;if(!seen.has(k)&&pick.length<4){seen.add(k);pick.push(e)}});return pick}
+function bugSample(b,F){const r=rng('bx'+b);for(const ty of ['direct','missing','reversed','word'])for(const f of F)for(let i=0;i<6;i++){let q;try{q=Qmc(ty,f,r,'X')}catch(e){continue}
+  const o=Object.keys(q.why||{}).find(v=>q.why[v]===b);if(o)return{t:q.text,g:o,a:q.answer,fp:q.fp}}return null}
+function bugTipHTML(R,F,b,who){const B=BUGS[b]||{he:b,lesson:''},ex=bugExamples(R,b,who),smp=ex.length?null:bugSample(b,F);
+  const FG={figAngle,figLine,figTri},fig=e=>{try{return e.fp&&FG[e.fp[0]]?`<div class="bxf">${FG[e.fp[0]](...e.fp.slice(1))}</div>`:''}catch(_){return''}};
+  const row=e=>`<div class="bxr">${fig(e)}<div class="bxq">${M(e.t)}</div><div class="bxa"><span class="bxw">${e.n?esc(e.n)+(e.f?' ענתה':' ענה'):'תשובה שגויה טיפוסית'}: ${M(String(e.g))}</span><span class="bxc">התשובה הנכונה: ${M(String(e.a))}</span></div></div>`;
+  return`<div class="th"><b style="font-size:16px">${esc(B.he)}</b></div>
+   <p class="small mute" style="margin:6px 0">${ex.length?(who?'הטעויות של '+esc(who)+' בדפוס הזה:':'דוגמאות מהתשובות של התלמידים:'):'דוגמה טיפוסית לדפוס הזה:'}</p>
+   ${ex.length?ex.map(row).join(''):smp?row(smp):'<p class="small mute">אין דוגמה זמינה.</p>'}
+   <p class="small" style="margin-top:8px"><b>מה עומד מאחורי הטעות:</b> ${M(BUG_WHY[b]||B.lesson||'')}</p>`}
+function bugTips(R,F,tables){let tip=document.getElementById('tip');if(!tip){tip=document.createElement('div');tip.id='tip';tip.setAttribute('role','tooltip');tip.hidden=true;document.body.appendChild(tip)}
+  const place=el=>{const b=el.getBoundingClientRect(),w=Math.min(400,innerWidth-24);tip.style.width=w+'px';let left=b.left+b.width/2-w/2;left=Math.max(12,Math.min(left,innerWidth-w-12));tip.style.left=left+'px';
+    const below=b.bottom+8,h=tip.offsetHeight;tip.style.top=(below+h>innerHeight-8&&b.top-h-8>8?b.top-h-8:below)+'px'};
+  const open=el=>{tip.innerHTML=bugTipHTML(R,F,el.dataset.bug,el.dataset.who||'');tip.hidden=false;place(el)},close=()=>{tip.hidden=true};
+  document.querySelectorAll('.bugx').forEach(el=>{el.addEventListener('mouseenter',()=>open(el));el.addEventListener('mouseleave',close);el.addEventListener('focus',()=>open(el));el.addEventListener('blur',close);el.addEventListener('click',e=>{e.stopPropagation();open(el)})});
+  if(!scrollBound){scrollBound=true;addEventListener('scroll',()=>{tipOpen=null;const t=document.getElementById('tip');if(t)t.hidden=true},{passive:true})}}
 function reportView(o){ // o: {tables,records,history,cls,session,sim}
   const F=factsOf(o.tables),R=o.records.filter(r=>r.diag.length),S=R.map(r=>({r,s:sumRec(r,F)}));
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
@@ -842,7 +864,7 @@ function reportView(o){ // o: {tables,records,history,cls,session,sim}
       <h3 class="h3">מה הכיתה צריכה יותר מכול</h3>
       <div class="bars">${top.map(t=>`<div class="bar"><span>${M(fx(t.f))}</span><div><s class="weak" style="width:${t.n/Math.max(1,R.length)*100}%"></s></div><b>${t.n}</b></div>`).join('')||'<p class="mute">אין</p>'}</div></div>
     <div><h2>דפוסי טעות בכיתה</h2>${(()=>{const m={};S.forEach(x=>[...new Set([...x.s.bugs,...x.s.openB])].forEach(b=>(m[b]||=[]).push(x.r.name)));const E=Object.entries(m).sort((a,b)=>b[1].length-a[1].length);
-      return E.length?E.map(([b,n])=>`<div class="grp" style="margin-bottom:10px"><b>${n.length}</b> · ${esc(BUGS[b]?BUGS[b].he:b)}<p class="small"><b>הצעה לשיעור קצר:</b> ${M(BUGS[b]?BUGS[b].lesson:'')}</p><p class="small mute">${n.map(esc).join(', ')}</p></div>`).join(''):'<p class="mute">לא זוהו דפוסי טעות חוזרים.</p>'})()}
+      return E.length?E.map(([b,n])=>`<div class="grp bugx" tabindex="0" data-bug="${esc(b)}" style="margin-bottom:10px"><b>${n.length}</b> · ${esc(BUGS[b]?BUGS[b].he:b)} <span class="exh">דוגמאות ⓘ</span><p class="small"><b>הצעה לשיעור קצר:</b> ${M(BUGS[b]?BUGS[b].lesson:'')}</p><p class="small mute">${n.map(esc).join(', ')}</p></div>`).join(''):'<p class="mute">לא זוהו דפוסי טעות חוזרים.</p>'})()}
       <h2 style="margin-top:18px">קבוצות לשיעור הבא</h2><div class="groups">${Object.entries(groups).map(([g,a])=>`<div class="grp"><b>${a.length}</b> · ${M(g)}<p class="small mute">${a.map(esc).join(', ')}</p></div>`).join('')}</div></div>
   </div></section>
   <section class="band"><div class="wrap"><h2>דגשים לכל תלמיד</h2>
@@ -850,8 +872,9 @@ function reportView(o){ // o: {tables,records,history,cls,session,sim}
       return`<div class="card"><h3><span class="tn">${avatar(r.av,30)}${esc(r.name)}</span></h3>
       <p class="small">בדיקה ${pct(s.diagPct)}% · תרגול ${s.pracFirst===null?'—':pct(s.pracFirst)+'%'} · רמזים ${s.hints}${tr.length>1?` · מגמה ${spark(tr)} <b class="${d>=0?'up':'down'}">${d>=0?'+':''}${d}%</b>`:''}</p>
       <ul class="em">${s.em.map(e=>`<li>${M(e)}</li>`).join('')}</ul>
-      <p class="small"><b>תוכנית לשיעור הבא:</b></p><div class="chips">${s.next.length||s.openB.length?s.next.map(f=>`<span class="chip">${M(fx(f))}</span>`).join('')+s.openB.map(b=>`<span class="chip bugc">${esc(BUGS[b]?BUGS[b].he:b)}</span>`).join(''):'<span class="chip ext">התקדמות לנושא הבא</span>'}</div></div>`}).join('')}</div>
+      <p class="small"><b>תוכנית לשיעור הבא:</b></p><div class="chips">${s.next.length||s.openB.length?s.next.map(f=>`<span class="chip">${M(fx(f))}</span>`).join('')+s.openB.map(b=>`<span class="chip bugc bugx" tabindex="0" data-bug="${esc(b)}" data-who="${esc(r.name)}">${esc(BUGS[b]?BUGS[b].he:b)}</span>`).join(''):'<span class="chip ext">התקדמות לנושא הבא</span>'}</div></div>`}).join('')}</div>
   </div></section>`;
+  bugTips(R,F,o.tables);
   const b=document.getElementById('savep');
   if(b)b.onclick=async()=>{b.disabled=true;const st=document.getElementById('savest');st.textContent='שומר...';
     for(const {r,s} of S)await send({kind:'plan',cls:o.cls,tp:o.tables.tp,name:r.name,units:s.next.map(f=>f.key),bugs:s.openB,review:s.review,notes:s.em,from:o.session,saved:Date.now()});
@@ -1012,19 +1035,19 @@ const G_UNITS=[
 function geoQ(type,f,r,pre,id){
   const d=f.g(r),base={id,key:f.key,type};
   if(f.key==='g1'){const A=AKIND(d.deg),c=[];['חדה','ישרה','קהה','שטוחה'].forEach(w=>{if(w===A)return;let b=null;if((A==='חדה'&&w==='קהה')||(A==='קהה'&&w==='חדה'))b='g_acob';if(w==='ישרה'&&Math.abs(d.deg-90)<=25)b='g_right';c.push(W(w,b))});
-    return{...base,text:'איזו זווית זו?',fig:figAngle(d.deg),answer:A,...mkOpts(W(A),c,()=>null,r),ctx:{kind:'g',deg:d.deg},words:1}}
+    return{...base,text:'איזו זווית זו?',fig:figAngle(d.deg),fp:['figAngle',d.deg],answer:A,...mkOpts(W(A),c,()=>null,r),ctx:{kind:'g',deg:d.deg},words:1}}
   if(f.key==='g2'){const c=[d.deg!==90?ND(180-d.deg,'g_supp'):null,ND(d.deg+30,null),ND(d.deg-30,null),ND(d.deg+60,null)].filter(x=>x&&x.v<180);
-    return{...base,text:'בערך כמה מעלות הזווית?',fig:figAngle(d.deg),answer:DEG(d.deg),...mkOpts(ND(d.deg),c,i=>ND(d.deg+(i%2?-1:1)*(40+10*i)),r),ctx:{kind:'g',deg:d.deg}}}
-  if(f.key==='g6'){const x=180-d.a;return{...base,text:'בכמה מעלות הזווית המסומנת ב-?',fig:figLine(d.a),answer:DEG(x),...mkOpts(ND(x),[d.a<90?ND(90-d.a,'g_comp90'):null,ND(360-d.a,'g_s360'),x!==d.a?ND(d.a,'g_same'):null],i=>ND(x+10*(i+1)),r),ctx:{kind:'g',a:d.a,line:1}}}
+    return{...base,text:'בערך כמה מעלות הזווית?',fig:figAngle(d.deg),fp:['figAngle',d.deg],answer:DEG(d.deg),...mkOpts(ND(d.deg),c,i=>ND(d.deg+(i%2?-1:1)*(40+10*i)),r),ctx:{kind:'g',deg:d.deg}}}
+  if(f.key==='g6'){const x=180-d.a;return{...base,text:'בכמה מעלות הזווית המסומנת ב-?',fig:figLine(d.a),fp:['figLine',d.a],answer:DEG(x),...mkOpts(ND(x),[d.a<90?ND(90-d.a,'g_comp90'):null,ND(360-d.a,'g_s360'),x!==d.a?ND(d.a,'g_same'):null],i=>ND(x+10*(i+1)),r),ctx:{kind:'g',a:d.a,line:1}}}
   if(f.key==='g3'){const[a1,a2,a3]=d.angs,mx=Math.max(a1,a2,a3),A=mx>90?'קהה-זווית':mx===90?'ישר-זווית':'חד-זווית',c=[];
     ['חד-זווית','ישר-זווית','קהה-זווית'].forEach(w=>{if(w!==A)c.push(W(w,w==='חד-זווית'?'g_oneacute':null))});c.push(W('שווה שוקיים','g_mixcat'));
-    return{...base,text:'איזה משולש זה לפי הזוויות?',fig:figTri(a1,a2,[DEG(a1),DEG(a2),DEG(a3)]),answer:A,...mkOpts(W(A),c,()=>null,r),ctx:{kind:'g',max:mx,by:'a'},words:1}}
+    return{...base,text:'איזה משולש זה לפי הזוויות?',fig:figTri(a1,a2,[DEG(a1),DEG(a2),DEG(a3)]),fp:['figTri',a1,a2,[DEG(a1),DEG(a2),DEG(a3)]],answer:A,...mkOpts(W(A),c,()=>null,r),ctx:{kind:'g',max:mx,by:'a'},words:1}}
   if(f.key==='g4'){const s=d.sides,eq=Math.max(...[s[0],s[1],s[2]].map(v=>s.filter(u=>u===v).length));const eqn=eq===1?0:eq,A=eqn===3?'שווה צלעות':eqn===2?'שווה שוקיים':'שונה צלעות',c=[];
     ['שווה צלעות','שווה שוקיים','שונה צלעות'].forEach(w=>{if(w!==A)c.push(W(w,(A!=='שונה צלעות'&&w!=='שונה צלעות')?'g_isoeq':null))});c.push(W('ישר-זווית','g_mixcat'));
     const [aA,aB]=anglesFromSides([s[1],s[2],s[0]]);// מיקום לפי צלעות
-    return{...base,text:'איזה משולש זה לפי הצלעות? (אורכים בס"מ)',fig:figTri(aA,aB,null,[s[0],s[1],s[2]]),answer:A,...mkOpts(W(A),c,()=>null,r),ctx:{kind:'g',eq:eqn,by:'s'},words:1}}
+    return{...base,text:'איזה משולש זה לפי הצלעות? (אורכים בס"מ)',fig:figTri(aA,aB,null,[s[0],s[1],s[2]]),fp:['figTri',aA,aB,null,[s[0],s[1],s[2]]],answer:A,...mkOpts(W(A),c,()=>null,r),ctx:{kind:'g',eq:eqn,by:'s'},words:1}}
   const x=180-d.a-d.b;
-  return{...base,text:'בכמה מעלות הזווית החסרה במשולש?',fig:figTri(d.a,d.b,[DEG(d.a),DEG(d.b),'?']),answer:DEG(x),...mkOpts(ND(x),[ND(360-d.a-d.b,'g_s360'),ND(180-d.a,'g_sub1'),ND(180-d.b,'g_sub1'),d.a+d.b<90?ND(90-d.a-d.b,null):null],i=>ND(x+10*(i+1)),r),ctx:{kind:'g',a:d.a,b:d.b}}}
+  return{...base,text:'בכמה מעלות הזווית החסרה במשולש?',fig:figTri(d.a,d.b,[DEG(d.a),DEG(d.b),'?']),fp:['figTri',d.a,d.b,[DEG(d.a),DEG(d.b),'?']],answer:DEG(x),...mkOpts(ND(x),[ND(360-d.a-d.b,'g_s360'),ND(180-d.a,'g_sub1'),ND(180-d.b,'g_sub1'),d.a+d.b<90?ND(90-d.a-d.b,null):null],i=>ND(x+10*(i+1)),r),ctx:{kind:'g',a:d.a,b:d.b}}}
 function topicQ(type,f,r,pre){
   const id=`${pre}${qn++}-${type}-${f.key}`;
   if(f.tp==='as')return asQ(type,f,r,pre,id);
@@ -1061,5 +1084,4 @@ window.__t={factsOf,diagnostic,Qmc,rng,simulate,mk,TOPICS,hintFor,nextEnc};
 addEventListener('hashchange',route);route();
 }
 </script>
-
 </body></html>
